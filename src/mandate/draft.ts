@@ -1,3 +1,4 @@
+import { isClaude56 } from "../llm/claude56.js";
 import { generateText, stepCountIs, tool, type LanguageModel } from "ai";
 import { z } from "zod";
 import type { CatalogGateway } from "../catalog/types.js";
@@ -54,8 +55,8 @@ async function specFromModel(model: LanguageModel, text: string, currency: strin
     system: SYSTEM(currency),
     prompt: `The person describes the mandate: ${JSON.stringify(text)}`,
     tools: { draft_mandate: tool({ description: "Record the drafted mandate.", inputSchema: DraftSpec, execute: async (input) => { got = input; return { ok: true }; } }) },
-    toolChoice: { type: "tool", toolName: "draft_mandate" },
-    stopWhen: stepCountIs(1), // the one forced tool call is the whole job
+    toolChoice: isClaude56(model) ? "auto" : { type: "tool", toolName: "draft_mandate" },
+    stopWhen: stepCountIs(1), // the one tool call is the whole job
     abortSignal: AbortSignal.timeout(timeoutMs),
   });
   if (!got) throw new Error("The model did not return a draft");
