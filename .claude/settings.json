@@ -11,7 +11,11 @@
       "Bash(git clean *)",
       "Bash(git restore *)",
       "Bash(git push --force*)",
-      "Bash(git push -f *)"
+      "Bash(git push -f *)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
+      "Bash(git push * +*)"
     ]
   },
   "hooks": {
