@@ -1,3 +1,4 @@
+import { isClaude56 } from "../../llm/claude56.js";
 import { generateText, type LanguageModel } from "ai";
 import type { Rubric } from "./rubrics.js";
 
@@ -36,7 +37,7 @@ const isRateLimit = (e: unknown) => (e as { statusCode?: number })?.statusCode =
 const WAITS_MS = [5000, 15000];
 
 /**
- * One judgement. Temperature 0. A rate limit (a free tier has small per-minute token budgets, and a calibration is 24 calls in a row) is waited out and
+ * One judgement. Temperature 0, except on Claude 5.6, which rejects it. A rate limit (a free tier has small per-minute token budgets, and a calibration is 24 calls in a row) is waited out and
  * retried, twice; any other failure, and an unparsable answer, is an error verdict with its reason, counted apart and never a pass.
  */
 export async function judgeItem(o: { model: LanguageModel; rubric: Rubric; item: JudgeItem; timeoutMs?: number; sleep?: (ms: number) => Promise<void> }): Promise<Verdict> {
@@ -44,7 +45,7 @@ export async function judgeItem(o: { model: LanguageModel; rubric: Rubric; item:
   const { system, prompt } = judgePrompt(o.rubric, o.item);
   for (let attempt = 0; ; attempt++) {
     try {
-      const r = await generateText({ model: o.model, system, prompt, temperature: 0, maxRetries: 0, abortSignal: AbortSignal.timeout(o.timeoutMs ?? 60_000) });
+      const r = await generateText({ model: o.model, system, prompt, ...(isClaude56(o.model) ? {} : { temperature: 0 }), maxRetries: 0, abortSignal: AbortSignal.timeout(o.timeoutMs ?? 60_000) });
       return parseVerdict(r.text);
     } catch (e) {
       if (!isRateLimit(e) || attempt >= WAITS_MS.length) return { error: (e instanceof Error ? e.message : String(e)).slice(0, 160) };
